@@ -1,0 +1,728 @@
+document.addEventListener('DOMContentLoaded', () => {
+    initParticles();
+    initDate();
+    initApp();
+});
+
+// --- UI Logic ---
+function initDate() {
+    const dateEl = document.getElementById('current-date');
+    const now = new Date();
+    const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+    dateEl.textContent = now.toLocaleDateString('ko-KR', options);
+}
+
+function initApp() {
+    const select = document.getElementById('zodiac-select');
+    const drawBtn = document.getElementById('draw-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const inputSection = document.querySelector('.input-section');
+    const resultSection = document.getElementById('result-section');
+    
+    const userSignSpan = document.getElementById('user-sign');
+    const fortuneMessage = document.getElementById('fortune-message');
+    const luckyColor = document.getElementById('lucky-color');
+    const luckyNumber = document.getElementById('lucky-number');
+    const colorDot = document.getElementById('color-dot');
+
+    const fortunes = [
+        {
+            overall: "내면에 잠재되어 있던 창의력과 추진력이 폭발적으로 발휘되는 날입니다. 미뤄두었던 계획이나 새로운 아이디어를 오늘 시도한다면 생각보다 훨씬 수월하게 풀릴 것입니다.",
+            wealth: "작은 이익들이 모여 만족스러운 결과를 만들어냅니다. 뜻밖의 장소에서 잃어버렸던 물건을 찾거나, 소소한 혜택을 얻게 될 징조가 보입니다.",
+            love: "평소 가깝게 지내던 사람과의 대화에서 뜻밖의 설렘이나 깊은 공감대를 느낄 수 있습니다. 솔직한 감정 표현이 관계를 한 단계 발전시킵니다.",
+            caution: "의욕이 지나치게 앞서 무리한 일정을 잡거나 불필요한 지출을 하지 않도록 심호흡을 자주 하세요."
+        },
+        {
+            overall: "오랫동안 마음속으로 앓아오던 고민이나 복잡한 문제가 마침내 뚜렷한 실마리를 찾게 되는 안도감 가득한 하루입니다. 주변보다는 본인의 직관을 굳게 믿어보세요.",
+            wealth: "노력한 만큼 정직하게 보상이 돌아오는 시기입니다. 진행 중인 중요한 거래나 논의가 있다면 유리한 고지를 점할 수 있는 긍정적인 에너지가 흐르고 있습니다.",
+            love: "대인관계에서 불필요한 오해가 풀리고 평화가 찾아옵니다. 연락이 뜸했던 지인이나 친구에게 먼저 따뜻한 안부를 묻는 것도 큰 행운으로 돌아옵니다.",
+            caution: "상황이 좋아진다고 긴장을 늦추다가 작은 실수를 할 수 있으니 서류나 메시지를 보낼 때 한 번 더 확인하세요."
+        },
+        {
+            overall: "지금까지 묵묵히 쌓아온 작은 노력들이 마침내 하나의 결실로 맺어지는 뿌듯한 하루입니다. 진지하게 고민하던 것을 새롭게 시도하기에 가장 완벽한 타이밍입니다.",
+            wealth: "흐름이 상당히 안정적이며, 낭비만 줄인다면 오히려 든든해지는 기분을 느낄 수 있습니다. 자기 자신을 위한 실용적인 투자나 소소한 선물은 일의 능률을 올려줍니다.",
+            love: "새로운 모임이나 낯선 환경에서 당신의 매력이 유독 돋보이는 날입니다. 솔직하고 부드러운 화법이 상대의 마음을 생각 이상으로 강하게 사로잡습니다.",
+            caution: "능력을 뽐내고 싶은 마음이 앞서 다른 사람의 의견을 무시하지 않도록, 경청하는 태도를 꼭 유지하세요."
+        },
+        {
+            overall: "강렬하고 긍정적인 기운이 하루 종일 당신을 든든하게 받쳐주고 있습니다. 어떤 상황에서도 주눅 들지 말고 자신감 있고 당당하게 본인의 뜻을 펼치는 것이 좋습니다.",
+            wealth: "직장이나 학업에서 당신의 능력을 확실하게 인정받아 가치가 상승하는 시기입니다. 장기적인 목표 달성이나 금전적인 이득과 자연스럽게 연결될 좋은 기류입니다.",
+            love: "상대방의 아주 작은 배려가 오늘은 유독 큰 감동으로 다가옵니다. 사랑하는 사람과 가벼운 산책이나 차 한 잔을 나누며 마음속 짐을 내려놓는 시간을 가져보세요.",
+            caution: "지나친 자신감과 직설적인 화법이 타인에게는 오만함으로 비칠 수 있으니, 말끝을 부드럽게 맺도록 하세요."
+        },
+        {
+            overall: "뜻밖의 행운과 기분 좋은 소식이 연이어 들려와 하루 종일 얼굴에 미소가 번지게 될 날입니다. 예상치 못한 우연한 기회들이 열려 있으니 주변에 늘 귀를 기울이세요.",
+            wealth: "반가운 횡재수가 살짝 엿보입니다. 소소한 이벤트 당첨, 잊고 있던 적립금, 혹은 지인으로부터 기분 좋은 식사 대접 같은 소소한 즐거움이 뒤따를 수 있습니다.",
+            love: "평소와는 다른 색다른 장소, 처음 가보는 카페나 식당에서 싱그러운 기운이 싹틉니다. 약속이 있다면 늘 가던 곳보다는 분위기 있는 새로운 곳을 추천합니다.",
+            caution: "갑자기 쏟아지는 여러 관심과 우연들에 마음이 들떠 계획에 없던 과소비를 할 수 있으니, 평정심을 유지하세요."
+        },
+        {
+            overall: "복잡한 생각과 스트레스는 잠시 내려놓고, 온전한 마음의 평화가 자연스럽게 찾아오는 선물 같은 날입니다. 아주 바쁜 일상 속에서도 잠시 멈춰 서서 스스로에게 휴가를 허락하세요.",
+            wealth: "재물운 자체는 평이하지만, 오히려 불합리한 지출을 막아주어 안전한 방어선을 유지합니다. 충동적인 쇼핑 카트 결제는 내일로 미루는 것이 큰 도움이 됩니다.",
+            love: "요란하고 화려한 만남보다는 편안하고 일상적인 시간을 보내는 데이트가 훨씬 잘 어울립니다. 함께 소박한 식사를 하거나 영화를 보며 애정을 묵묵히 다지세요.",
+            caution: "지나치게 늘어지거나 과도하게 누워만 있으면 오히려 무기력함이 올 수 있으니, 아주 가벼운 스트레칭은 필수입니다."
+        },
+        {
+            overall: "배움에 대한 열정이 샘솟고, 정보를 스펀지처럼 빠르게 흡수할 수 있는 지적인 하루입니다. 책을 읽거나 새로운 업무 기술, 취미를 파고들면 평소보다 몇 배의 효율이 나타납니다.",
+            wealth: "나의 가치와 전문성을 높이는 자기계발에 투자한 비용은 훗날 확실한 자양분이 됩니다. 도서를 구입하거나 교육에 쓰는 돈은 결코 아까워하지 마세요.",
+            love: "공통의 관심사나 취미를 함께 깊게 공유할 때 유대감이 상상 이상으로 끈끈해집니다. 커뮤니티나 인터넷 동호회에서 생각과 결이 잘 맞는 좋은 인연을 맺을 수도 있습니다.",
+            caution: "알고 싶은 것이 넘쳐나 여러 가지를 한꺼번에 건드리다 오히려 흐지부지될 수 있으므로 한두 가지에만 집중하세요."
+        },
+        {
+            overall: "무심코 주변 사람들에게 솔직하게 베푼 작은 친절이 돌고 돌아 세 배가 되어 당신을 위로하는 감사한 하루입니다. 당신 특유의 선한 영향력이 빛을 발하고 좋은 평판을 만듭니다.",
+            wealth: "성실하게 노력하고 묵묵히 주변을 챙겨온 당신을 주의 깊게 지켜본 귀인의 보이지 않는 도움을 받을 수 있습니다. 사람 간의 끈끈한 네트워크 자산이 금전보다 더 빛납니다.",
+            love: "가족이나 연인, 가까운 지인들에게 일부러 시간을 내어 작은 따뜻한 메시지나 모바일 선물을 전해보세요. 기대 이상으로 큰 감동과 사랑의 피드백을 받게 됩니다.",
+            caution: "기꺼이 돕는 건 훌륭하지만, 내 체력이 닿지 않는 무리한 부탁까지 떠안아 본인의 컨디션을 무너뜨리지는 마세요."
+        }
+    ];
+
+    const colors = [
+        { name: '스카이블루', hex: '#38bdf8' },
+        { name: '에메랄드', hex: '#34d399' },
+        { name: '로즈핑크', hex: '#fb7185' },
+        { name: '골든옐로우', hex: '#fbbf24' },
+        { name: '라벤더', hex: '#a78bfa' },
+        { name: '크림화이트', hex: '#f8fafc' },
+        { name: '네이비', hex: '#1e3a8a' },
+        { name: '차콜그레이', hex: '#334155' }
+    ];
+
+    drawBtn.addEventListener('click', () => {
+        if (!select.value) {
+            alert('별자리나 띠를 선택해주세요!');
+            select.parentElement.style.animation = 'shake 0.5s ease';
+            setTimeout(() => select.parentElement.style.animation = '', 500);
+            return;
+        }
+
+        // Get selected text
+        const selectedText = select.options[select.selectedIndex].text;
+        userSignSpan.textContent = selectedText;
+
+        // Generate Random Fortune (Pseudo-random based on day and selection to keep it consistent today)
+        const daySeed = new Date().getDate();
+        const strHash = selectedText.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        const randomObj = createSeededRandom(daySeed + strHash);
+        
+        const fortune = fortunes[Math.floor(randomObj() * fortunes.length)];
+        const color = colors[Math.floor(randomObj() * colors.length)];
+        const number = Math.floor(randomObj() * 99) + 1;
+
+        // Update UI HTML
+        fortuneMessage.innerHTML = `
+            <div style="margin-bottom: 12px; line-height: 1.5;"><strong>✨ 총운:</strong> ${fortune.overall}</div>
+            <div style="margin-bottom: 12px; line-height: 1.5;"><strong>💰 재물 & 성공:</strong> ${fortune.wealth}</div>
+            <div style="margin-bottom: 12px; line-height: 1.5;"><strong>💕 애정 & 관계:</strong> ${fortune.love}</div>
+            <div style="color: #fb7185; font-size: 0.95rem; line-height: 1.5;"><strong>※ 주의사항:</strong> ${fortune.caution}</div>
+        `;
+        luckyColor.textContent = color.name;
+        colorDot.style.backgroundColor = color.hex;
+        colorDot.style.color = color.hex; // For shadow
+        luckyNumber.textContent = number;
+
+        // Accelerate particles momentarily for dramatic effect
+        surgeParticles();
+
+        // Switch screens with animation
+        inputSection.style.opacity = '0';
+        inputSection.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+            inputSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            inputSection.style.opacity = '1';
+            inputSection.style.transform = 'scale(1)';
+        }, 300);
+    });
+
+    resetBtn.addEventListener('click', () => {
+        resultSection.style.opacity = '0';
+        resultSection.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+            resultSection.classList.add('hidden');
+            inputSection.classList.remove('hidden');
+            resultSection.style.opacity = '1';
+            resultSection.style.transform = 'scale(1)';
+        }, 300);
+    });
+}
+
+// Simple seeded random generator so the same sign gets the same luck on the same day
+function createSeededRandom(seed) {
+    return function() {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280;
+    }
+}
+
+// Add shake keyframe dynamically
+const style = document.createElement('style');
+style.innerHTML = `
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-5px); }
+}
+`;
+document.head.appendChild(style);
+
+// --- Particle Background Logic (22-year Game Dev Vibe Node Effect) ---
+let particleConfig = {
+    speedMultiplier: 1,
+    connectionDistance: 120,
+    baseRadius: 1.5,
+};
+
+function surgeParticles() {
+    particleConfig.speedMultiplier = 4;
+    setTimeout(() => {
+        let decay = setInterval(() => {
+            particleConfig.speedMultiplier -= 0.1;
+            if(particleConfig.speedMultiplier <= 1) {
+                particleConfig.speedMultiplier = 1;
+                clearInterval(decay);
+            }
+        }, 50);
+    }, 500);
+}
+
+function initParticles() {
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height, particles;
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+            this.radius = Math.random() * particleConfig.baseRadius + 0.5;
+            // Purplish / Blueish tech particles
+            this.color = `rgba(${Math.floor(139 + Math.random()*50)}, ${Math.floor(92 + Math.random()*50)}, ${Math.floor(246 + Math.random()*50)}, `;
+        }
+
+        update() {
+            this.x += this.vx * particleConfig.speedMultiplier;
+            this.y += this.vy * particleConfig.speedMultiplier;
+
+            // Bounce off edges smoothly
+            if (this.x < 0 || this.x > width) this.vx *= -1;
+            if (this.y < 0 || this.y > height) this.vy *= -1;
+        }
+
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color + '0.7)';
+            ctx.fill();
+        }
+    }
+
+    function createParticles() {
+        particles = [];
+        // Amount of particles based on screen size (Density control)
+        const numParticles = Math.floor((width * height) / 12000);
+        for (let i = 0; i < numParticles; i++) {
+            particles.push(new Particle());
+        }
+    }
+
+    let mouse = { x: null, y: null };
+    window.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+    window.addEventListener('mouseout', () => {
+        mouse.x = null;
+        mouse.y = null;
+    });
+
+    function animate() {
+        requestAnimationFrame(animate);
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < particles.length; i++) {
+            particles[i].update();
+            particles[i].draw();
+
+            // Draw connections
+            for (let j = i + 1; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < particleConfig.connectionDistance) {
+                    const opacity = 1 - (distance / particleConfig.connectionDistance);
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.strokeStyle = `rgba(139, 92, 246, ${opacity * 0.2})`; // Subtle purple connection
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+
+            // Interactive mouse connection
+            if (mouse.x != null) {
+                const dx = particles[i].x - mouse.x;
+                const dy = particles[i].y - mouse.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < 150) {
+                    const opacity = 1 - (distance / 150);
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(mouse.x, mouse.y);
+                    ctx.strokeStyle = `rgba(59, 130, 246, ${opacity * 0.4})`; // Blue connection near mouse
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    
+                    // Slight repulsion from mouse
+                    const pushFactor = 0.03;
+                    particles[i].vx += (dx / distance) * pushFactor;
+                    particles[i].vy += (dy / distance) * pushFactor;
+                    
+                    // Limit max speed to prevent chaos
+                    const currentSpeed = Math.sqrt(particles[i].vx*particles[i].vx + particles[i].vy*particles[i].vy);
+                    if(currentSpeed > 2.5) {
+                        particles[i].vx = (particles[i].vx/currentSpeed) * 2.5;
+                        particles[i].vy = (particles[i].vy/currentSpeed) * 2.5;
+                    }
+                }
+            }
+        }
+    }
+
+    window.addEventListener('resize', () => {
+        resize();
+        createParticles();
+    });
+
+    resize();
+    createParticles();
+    animate();
+}
+
+:root {
+    --bg-color: #050510;
+    --primary-color: #8b5cf6;
+    --primary-glow: rgba(139, 92, 246, 0.6);
+    --secondary-color: #3b82f6;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --glass-bg: rgba(20, 20, 35, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+    position: relative;
+    user-select: none; 
+}
+
+/* Particle Canvas Backdrop */
+#particles-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: auto;
+}
+
+/* Glassmorphism Main Container */
+.app-container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 480px;
+    margin: 2rem;
+    padding: 2.5rem;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6), 
+                inset 0 0 30px rgba(255, 255, 255, 0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideUpFade {
+    0% { opacity: 0; transform: translateY(30px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Header Styles */
+.header {
+    text-align: center;
+}
+
+.title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #c4b5fd, #8b5cf6, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+    letter-spacing: -1px;
+}
+
+.date {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.25rem;
+}
+
+.subtitle {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+/* Inputs & Form */
+.input-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.input-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    padding-left: 0.25rem;
+}
+
+.select-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+select {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    padding: 1rem 1.25rem;
+    font-size: 1rem;
+    border-radius: 12px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+
+select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+}
+
+select option, select optgroup {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 0.5rem;
+}
+
+.custom-arrow {
+    position: absolute;
+    top: 50%;
+    right: 1.25rem;
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+    transition: transform 0.3s ease;
+}
+
+select:focus + .custom-arrow {
+    transform: translateY(-30%) rotate(225deg);
+    border-color: var(--primary-color);
+}
+
+/* Call to Action Button */
+.glow-btn {
+    position: relative;
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    font-family: inherit;
+}
+
+/* Beautiful glow effect mimicking gaming UI */
+.glow-btn::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px; right: -2px; bottom: -2px;
+    background: linear-gradient(90deg, var(--secondary-color), var(--primary-color), var(--secondary-color));
+    z-index: -1;
+    border-radius: 14px;
+    filter: blur(12px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.glow-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -10px var(--primary-color);
+}
+
+.glow-btn:hover::before {
+    opacity: 0.9;
+}
+
+.glow-btn:active {
+    transform: translateY(0);
+}
+
+.glow-btn span {
+    position: relative;
+    z-index: 1;
+}
+
+/* Outline Button */
+.outline-btn {
+    width: 100%;
+    padding: 0.8rem;
+    background: transparent;
+    border: 1px solid var(--text-muted);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 1rem;
+}
+
+.outline-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--text-main);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+/* Result Screen */
+.hidden {
+    display: none !important;
+}
+
+.result-section {
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: fadeInScale 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInScale {
+    0% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.result-card {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 16px;
+    padding: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.result-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #e2e8f0;
+    text-align: center;
+}
+
+#user-sign {
+    color: var(--primary-color);
+    text-shadow: 0 0 10px var(--primary-glow);
+}
+
+.message-box {
+    background: rgba(255, 255, 255, 0.04);
+    padding: 1.25rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    border-left: 3px solid var(--primary-color);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+#fortune-message {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: #f1f5f9;
+}
+
+.lucky-items {
+    display: flex;
+    gap: 1rem;
+}
+
+.lucky-item {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 1rem;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.02);
+}
+
+.lucky-item .label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.lucky-item .value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.color-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    box-shadow: 0 0 12px currentColor;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+@media (max-width: 480px) {
+    .app-container { margin: 1rem; padding: 1.5rem; }
+    .title { font-size: 2rem; }
+}
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 운세 | Daily Horoscope</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 파티클 이펙트를 위한 캔버스 (게임 개발자 스타일!) -->
+    <canvas id="particles-canvas"></canvas>
+    
+    <main class="app-container">
+        <header class="header">
+            <h1 class="title">오늘의 운세</h1>
+            <p class="date" id="current-date">로딩 중...</p>
+            <p class="subtitle">우주의 기운이 당신을 향해 흐릅니다</p>
+        </header>
+
+        <!-- 사용자 입력 영역 -->
+        <section class="input-section">
+            <div class="input-group">
+                <label for="zodiac-select">자신의 별자리 또는 띠를 선택하세요</label>
+                <div class="select-wrapper">
+                    <select id="zodiac-select">
+                        <option value="" disabled selected>선택해주세요</option>
+                        <optgroup label="별자리">
+                            <option value="aries">양자리</option>
+                            <option value="taurus">황소자리</option>
+                            <option value="gemini">쌍둥이자리</option>
+                            <option value="cancer">게자리</option>
+                            <option value="leo">사자자리</option>
+                            <option value="virgo">처녀자리</option>
+                            <option value="libra">천칭자리</option>
+                            <option value="scorpio">전갈자리</option>
+                            <option value="sagittarius">사수자리</option>
+                            <option value="capricorn">염소자리</option>
+                            <option value="aquarius">물병자리</option>
+                            <option value="pisces">물고기자리</option>
+                        </optgroup>
+                        <optgroup label="띠">
+                            <option value="rat">쥐띠</option>
+                            <option value="ox">소띠</option>
+                            <option value="tiger">호랑이띠</option>
+                            <option value="rabbit">토끼띠</option>
+                            <option value="dragon">용띠</option>
+                            <option value="snake">뱀띠</option>
+                            <option value="horse">말띠</option>
+                            <option value="sheep">양띠</option>
+                            <option value="monkey">원숭이띠</option>
+                            <option value="rooster">닭띠</option>
+                            <option value="dog">개띠</option>
+                            <option value="pig">돼지띠</option>
+                        </optgroup>
+                    </select>
+                    <div class="custom-arrow"></div>
+                </div>
+            </div>
+            
+            <button id="draw-btn" class="glow-btn">
+                <span>운세 확인하기</span>
+            </button>
+        </section>
+
+        <!-- 결과 표시 영역 -->
+        <section id="result-section" class="result-section hidden">
+            <div class="result-card">
+                <h2 class="result-title"><span id="user-sign">사용자</span>의 행운의 메시지</h2>
+                <div class="message-box">
+                    <p id="fortune-message">이곳에 운세가 표시됩니다.</p>
+                </div>
+                <div class="lucky-items">
+                    <div class="lucky-item">
+                        <span class="label">행운의 컬러</span>
+                        <span class="value" id="lucky-color">-</span>
+                        <div class="color-dot" id="color-dot"></div>
+                    </div>
+                    <div class="lucky-item">
+                        <span class="label">행운의 숫자</span>
+                        <span class="value" id="lucky-number">-</span>
+                    </div>
+                </div>
+                <!-- 닫기 / 리셋 기능 -->
+                <button id="reset-btn" class="outline-btn">처음으로 돌아가기</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
